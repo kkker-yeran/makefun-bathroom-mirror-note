@@ -1,39 +1,51 @@
 #!/usr/bin/env python3
-"""Write a one-line bathroom-mirror sticky note to /output/entry.txt."""
+"""Write a one-line bathroom mirror note to a text file."""
 
 import argparse
 import os
 import sys
-
-NOTE = (
-    "Morning, gorgeous — bedhead 10/10, toothbrush theft still "
-    "under investigation, coffee's ready, love you."
-)
+from pathlib import Path
 
 
-def main(argv=None):
+ENTRY = "Morning, gorgeous — bedhead 10/10, toothbrush theft still under investigation, coffee's ready, love you."
+
+
+def validate(entry: str) -> str:
+    """Validate that the entry is a single, non-empty line."""
+    if not entry:
+        raise ValueError("entry must not be empty")
+    if "\n" in entry or "\r" in entry:
+        raise ValueError("entry must be a single line")
+    if entry != entry.strip():
+        raise ValueError("entry must not have leading or trailing whitespace")
+    return entry
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Write a one-line bathroom-mirror sticky note."
+        description="Write the bathroom mirror note to a file and print its character count."
     )
-    parser.add_argument("--output", default="/output/entry.txt")
+    parser.add_argument(
+        "--output",
+        default="/output/entry.txt",
+        help="output file path (default: /output/entry.txt)",
+    )
     args = parser.parse_args(argv)
 
-    if not NOTE.strip() or "\n" in NOTE or len(NOTE) > 500:
-        print("error: note must be a single non-empty line", file=sys.stderr)
-        return 1
-
     try:
-        os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-        with open(args.output, "w", encoding="utf-8") as handle:
-            handle.write(NOTE)
-        os.chmod(args.output, 0o644)
-    except OSError as exc:
-        print(f"error: could not write {args.output}: {exc}", file=sys.stderr)
+        entry = validate(ENTRY)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    print(f"wrote {len(NOTE)} characters to {args.output}")
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(entry + "\n", encoding="utf-8")
+    os.chmod(output_path, 0o644)
+
+    print(len(entry))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
